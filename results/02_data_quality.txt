@@ -109,13 +109,15 @@ FROM (SELECT household_key, day, coupon_upc, campaign FROM coupon_redempt
                       0
 (1 row)
 
-SELECT COUNT(*) AS all_rows,
-       (SELECT COUNT(*) FROM (SELECT DISTINCT coupon_upc, product_id, campaign
-                              FROM coupon) AS u) AS unique_rows
-FROM coupon;
- all_rows | unique_rows 
-----------+-------------
-   124548 |      119384
+SELECT COUNT(*)         AS repeated_rows,
+       SUM(copies - 1)  AS extra_copies
+FROM (SELECT coupon_upc, product_id, campaign, COUNT(*) AS copies
+      FROM coupon
+      GROUP BY coupon_upc, product_id, campaign
+      HAVING COUNT(*) > 1) AS d;
+ repeated_rows | extra_copies 
+---------------+--------------
+          1824 |         5164
 (1 row)
 
 SELECT coupon_upc, product_id, campaign, COUNT(*) AS copies
@@ -231,6 +233,7 @@ SELECT c.campaign,
        d.description                           AS campaign_type,
        d.start_day,
        d.end_day,
+       d.start_day - (d.end_day - d.start_day + 1) AS before_start_day,
        c.household_key,
        CASE WHEN r.household_key IS NULL THEN 0 ELSE 1 END AS redeemed
 FROM campaign_table c

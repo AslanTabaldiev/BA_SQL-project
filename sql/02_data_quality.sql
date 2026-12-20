@@ -75,11 +75,14 @@ SELECT COUNT(*) AS duplicated_redemptions
 FROM (SELECT household_key, day, coupon_upc, campaign FROM coupon_redempt
       GROUP BY household_key, day, coupon_upc, campaign HAVING COUNT(*) > 1) AS d;
 
--- The coupon table HAS duplicates:
-SELECT COUNT(*) AS all_rows,
-       (SELECT COUNT(*) FROM (SELECT DISTINCT coupon_upc, product_id, campaign
-                              FROM coupon) AS u) AS unique_rows
-FROM coupon;
+-- The coupon table HAS duplicates: how many rows repeat and how many
+-- extra copies there are (copies - 1 = rows to delete).
+SELECT COUNT(*)         AS repeated_rows,
+       SUM(copies - 1)  AS extra_copies
+FROM (SELECT coupon_upc, product_id, campaign, COUNT(*) AS copies
+      FROM coupon
+      GROUP BY coupon_upc, product_id, campaign
+      HAVING COUNT(*) > 1) AS d;
 
 SELECT coupon_upc, product_id, campaign, COUNT(*) AS copies
 FROM coupon
@@ -182,11 +185,14 @@ GROUP BY b.household_key, d.income_desc, d.hh_comp_desc;
 
 -- campaign_households: one row per "household received a campaign",
 -- redeemed = 1 if the household used at least one coupon of it.
+-- before_start_day: start of a period of the same length right before
+-- the campaign (to compare spend "before" vs "during").
 CREATE TABLE campaign_households AS
 SELECT c.campaign,
        d.description                           AS campaign_type,
        d.start_day,
        d.end_day,
+       d.start_day - (d.end_day - d.start_day + 1) AS before_start_day,
        c.household_key,
        CASE WHEN r.household_key IS NULL THEN 0 ELSE 1 END AS redeemed
 FROM campaign_table c

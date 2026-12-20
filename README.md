@@ -94,14 +94,14 @@ Results of every question: [REPORT.md](REPORT.md).
 
 | # | Question (as the manager asks it) | SQL techniques |
 |---|---|---|
-| Q1 | Is the business growing? Revenue and active customers by month vs the previous month. | CTE, GROUP BY, LAG, AVG OVER (ROWS BETWEEN) |
-| Q2 | Which campaign type actually makes customers use coupons, given its reach? | GROUP BY, AVG of a 0/1 flag |
-| Q3 | Do customers who use coupons spend more? Is it worth sending campaigns? | CASE, CTE, JOIN, before/during comparison |
-| Q4 | How much do we give away in card and coupon discounts, and where? | GROUP BY, HAVING, SUM() OVER () |
-| Q5 | Which product categories are bought with coupons the most? | SUM(CASE ...), ORDER BY, LIMIT |
-| Q6 | How many customers have gone quiet and how much did they bring? | CASE, NULLIF |
-| Q7 | Which segments (income, family type) are the most valuable? | CASE recoding, COALESCE |
-| Q8 | How much do we depend on our best customers? | CTE, ROW_NUMBER, SUM() OVER |
+| Q1 | How does our revenue change from month to month? | CTE, GROUP BY, LAG |
+| Q2 | Which type of campaign makes customers use coupons most often? | GROUP BY, AVG of a 0/1 flag |
+| Q3 | Do customers spend more during a campaign if they used a coupon? | CTE, JOIN, CASE |
+| Q4 | In which departments do we give the biggest discounts? | CTE, GROUP BY, HAVING, SUM() OVER () |
+| Q5 | Which product categories do customers buy with coupons most often? | SUM(CASE ...), ORDER BY, LIMIT |
+| Q6 | How many customers have stopped shopping with us? | CASE, GROUP BY |
+| Q7 | Which income group brings us the most money per customer? | CASE recoding, WHERE |
+| Q8 | What share of revenue comes from our best customers, and do they get our campaigns? | CTE, ROW_NUMBER, subquery |
 
 ## KPIs
 

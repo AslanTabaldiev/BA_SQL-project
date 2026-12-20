@@ -72,7 +72,7 @@ spend AS (
     FROM campaign_households ch
     JOIN baskets b
       ON b.household_key = ch.household_key
-     AND b.day BETWEEN ch.start_day - (ch.end_day - ch.start_day + 1) AND ch.end_day
+     AND b.day BETWEEN ch.before_start_day AND ch.end_day
     WHERE ch.redeemed = 1
     GROUP BY ch.campaign_type
 )

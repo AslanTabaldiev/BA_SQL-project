@@ -8,129 +8,67 @@ WITH periods AS (
     GROUP BY period
 )
 SELECT period,
-       ROUND(revenue)                                      AS revenue,
+       ROUND(revenue)                                   AS revenue,
        households,
-       ROUND(revenue / baskets, 2)                         AS avg_basket,
+       ROUND(revenue / baskets, 2)                      AS avg_basket,
        ROUND(100 * (revenue / LAG(revenue) OVER (ORDER BY period) - 1), 1)
-                                                           AS change_vs_prev_pct,
-       ROUND(AVG(revenue) OVER (ORDER BY period
-             ROWS BETWEEN 2 PRECEDING AND CURRENT ROW))    AS moving_avg_3
+                                                        AS change_vs_prev_pct
 FROM periods
 ORDER BY period;
- period | revenue | households | avg_basket | change_vs_prev_pct | moving_avg_3 
---------+---------+------------+------------+--------------------+--------------
-      1 |  317876 |       1979 |      26.29 |                    |       317876
-      2 |  332836 |       1978 |      27.29 |                4.7 |       325356
-      3 |  326701 |       1965 |      28.50 |               -1.8 |       325805
-      4 |  320296 |       1972 |      27.76 |               -2.0 |       326611
-      5 |  336068 |       1975 |      28.96 |                4.9 |       327688
-      6 |  346957 |       1975 |      30.16 |                3.2 |       334440
-      7 |  340100 |       1959 |      29.35 |               -2.0 |       341042
-      8 |  351819 |       1941 |      29.83 |                3.4 |       346292
-      9 |  343875 |       1979 |      29.43 |               -2.3 |       345265
-     10 |  346640 |       1990 |      29.30 |                0.8 |       347445
-     11 |  361968 |       2033 |      29.69 |                4.4 |       350828
-     12 |  359569 |       2002 |      29.41 |               -0.7 |       356059
-     13 |  353015 |       2014 |      28.61 |               -1.8 |       358184
-     14 |  353318 |       2035 |      28.91 |                0.1 |       355301
-     15 |  349817 |       1993 |      29.37 |               -1.0 |       352050
-     16 |  336948 |       2002 |      28.73 |               -3.7 |       346694
-     17 |  353744 |       2035 |      29.56 |                5.0 |       346836
-     18 |  360851 |       2025 |      30.62 |                2.0 |       350515
-     19 |  373887 |       2014 |      31.90 |                3.6 |       362827
-     20 |  361508 |       2024 |      31.18 |               -3.3 |       365415
-     21 |  377783 |       2005 |      33.35 |                4.5 |       371060
+ period | revenue | households | avg_basket | change_vs_prev_pct 
+--------+---------+------------+------------+--------------------
+      1 |  317876 |       1979 |      26.29 |                   
+      2 |  332836 |       1978 |      27.29 |                4.7
+      3 |  326701 |       1965 |      28.50 |               -1.8
+      4 |  320296 |       1972 |      27.76 |               -2.0
+      5 |  336068 |       1975 |      28.96 |                4.9
+      6 |  346957 |       1975 |      30.16 |                3.2
+      7 |  340100 |       1959 |      29.35 |               -2.0
+      8 |  351819 |       1941 |      29.83 |                3.4
+      9 |  343875 |       1979 |      29.43 |               -2.3
+     10 |  346640 |       1990 |      29.30 |                0.8
+     11 |  361968 |       2033 |      29.69 |                4.4
+     12 |  359569 |       2002 |      29.41 |               -0.7
+     13 |  353015 |       2014 |      28.61 |               -1.8
+     14 |  353318 |       2035 |      28.91 |                0.1
+     15 |  349817 |       1993 |      29.37 |               -1.0
+     16 |  336948 |       2002 |      28.73 |               -3.7
+     17 |  353744 |       2035 |      29.56 |                5.0
+     18 |  360851 |       2025 |      30.62 |                2.0
+     19 |  373887 |       2014 |      31.90 |                3.6
+     20 |  361508 |       2024 |      31.18 |               -3.3
+     21 |  377783 |       2005 |      33.35 |                4.5
 (21 rows)
 
 SELECT campaign_type,
-       COUNT(DISTINCT campaign)                         AS campaigns,
-       COUNT(*)                                         AS households_reached,
-       COUNT(*) / COUNT(DISTINCT campaign)              AS reach_per_campaign,
-       SUM(redeemed)                                    AS redeemed,
-       ROUND(100 * AVG(redeemed), 1)                    AS redemption_rate_pct
+       COUNT(DISTINCT campaign)          AS campaigns,
+       COUNT(*)                          AS households_reached,
+       SUM(redeemed)                     AS redeemed,
+       ROUND(100 * AVG(redeemed), 1)     AS redemption_rate_pct
 FROM campaign_households
 GROUP BY campaign_type
 ORDER BY redemption_rate_pct DESC;
- campaign_type | campaigns | households_reached | reach_per_campaign | redeemed | redemption_rate_pct 
----------------+-----------+--------------------+--------------------+----------+---------------------
- TypeA         |         5 |               3979 |                795 |      635 |                16.0
- TypeB         |        19 |               2655 |                139 |      210 |                 7.9
- TypeC         |         6 |                574 |                 95 |       44 |                 7.7
-(3 rows)
-
-SELECT campaign_type,
-       campaign,
-       end_day - start_day + 1                          AS days,
-       COUNT(*)                                         AS households_reached,
-       ROUND(100 * AVG(redeemed), 1)                    AS redemption_rate_pct
-FROM campaign_households
-GROUP BY campaign_type, campaign, start_day, end_day
-ORDER BY campaign_type, redemption_rate_pct DESC;
- campaign_type | campaign | days | households_reached | redemption_rate_pct 
----------------+----------+------+--------------------+---------------------
- TypeA         |       18 |   56 |               1133 |                18.9
- TypeA         |       13 |   48 |               1077 |                18.2
- TypeA         |        8 |   49 |               1076 |                14.7
- TypeA         |       30 |   47 |                361 |                10.0
- TypeA         |       26 |   41 |                332 |                 9.3
- TypeB         |       25 |   33 |                187 |                12.8
- TypeB         |       23 |   39 |                183 |                12.6
- TypeB         |       19 |   33 |                130 |                11.5
- TypeB         |        9 |   33 |                176 |                11.4
- TypeB         |       29 |   54 |                118 |                11.0
- TypeB         |       16 |   33 |                188 |                10.1
- TypeB         |       17 |   33 |                202 |                 8.9
- TypeB         |       10 |   33 |                123 |                 8.1
- TypeB         |        1 |   38 |                 13 |                 7.7
- TypeB         |        4 |   33 |                 81 |                 7.4
- TypeB         |       24 |   61 |                100 |                 7.0
- TypeB         |       12 |   33 |                170 |                 6.5
- TypeB         |       21 |   33 |                 65 |                 6.2
- TypeB         |       22 |   33 |                276 |                 6.2
- TypeB         |       28 |   62 |                 17 |                 5.9
- TypeB         |        5 |   35 |                166 |                 4.8
- TypeB         |        2 |   33 |                 48 |                 4.2
- TypeB         |       11 |   47 |                214 |                 2.8
- TypeB         |        7 |   35 |                198 |                 2.5
- TypeC         |        3 |   57 |                 12 |                16.7
- TypeC         |       15 |  162 |                 17 |                11.8
- TypeC         |       27 |   64 |                 12 |                 8.3
- TypeC         |       20 |   71 |                244 |                 8.2
- TypeC         |       14 |   66 |                224 |                 8.0
- TypeC         |        6 |   33 |                 65 |                 1.5
-(30 rows)
-
-SELECT CASE WHEN redeemed = 1 THEN '1. Redeemed coupons'
-            WHEN targeted = 1 THEN '2. Got campaigns, never redeemed'
-            ELSE '3. Never got a campaign' END        AS customer_group,
-       COUNT(*)                                       AS households,
-       ROUND(SUM(revenue))                            AS revenue,
-       ROUND(AVG(revenue / active_weeks), 2)          AS avg_weekly_spend,
-       ROUND(SUM(revenue) / SUM(baskets), 2)          AS avg_basket
-FROM households
-GROUP BY customer_group
-ORDER BY customer_group;
-          customer_group          | households | revenue | avg_weekly_spend | avg_basket 
-----------------------------------+------------+---------+------------------+------------
- 1. Redeemed coupons              |        434 | 2871047 |            71.93 |      34.39
- 2. Got campaigns, never redeemed |       1150 | 4244253 |            40.24 |      27.19
- 3. Never got a campaign          |        916 |  942144 |            11.95 |      26.22
+ campaign_type | campaigns | households_reached | redeemed | redemption_rate_pct 
+---------------+-----------+--------------------+----------+---------------------
+ TypeA         |         5 |               3979 |      635 |                16.0
+ TypeB         |        19 |               2655 |      210 |                 7.9
+ TypeC         |         6 |                574 |       44 |                 7.7
 (3 rows)
 
 WITH spend AS (
     SELECT ch.campaign_type,
            ch.redeemed,
-           CASE WHEN b.day < ch.start_day THEN b.basket_value ELSE 0 END AS spend_before,
+           CASE WHEN b.day < ch.start_day  THEN b.basket_value ELSE 0 END AS spend_before,
            CASE WHEN b.day >= ch.start_day THEN b.basket_value ELSE 0 END AS spend_during
     FROM campaign_households ch
     JOIN baskets b
       ON b.household_key = ch.household_key
-     AND b.day BETWEEN ch.start_day - (ch.end_day - ch.start_day + 1) AND ch.end_day
+     AND b.day BETWEEN ch.before_start_day AND ch.end_day
 )
 SELECT campaign_type,
        CASE WHEN redeemed = 1 THEN 'Redeemed' ELSE 'Did not redeem' END AS customer_group,
-       ROUND(SUM(spend_before))                                  AS spend_before,
-       ROUND(SUM(spend_during))                                  AS spend_during,
+       ROUND(SUM(spend_before))                                    AS spend_before,
+       ROUND(SUM(spend_during))                                    AS spend_during,
        ROUND(100 * (SUM(spend_during) / SUM(spend_before) - 1), 1) AS change_pct
 FROM spend
 GROUP BY campaign_type, redeemed
@@ -214,20 +152,18 @@ LIMIT 15;
 
 SELECT CASE WHEN 711 - last_day <= 28 THEN '1. Active'
             WHEN 711 - last_day <= 56 THEN '2. At risk'
-            ELSE '3. Dormant' END                                AS status,
-       COUNT(*)                                                  AS households,
-       ROUND(SUM(revenue))                                       AS revenue,
-       ROUND(AVG(revenue / active_weeks), 2)                     AS avg_weekly_spend,
-       ROUND(AVG(1.0 * (last_day - first_day) / NULLIF(shop_days - 1, 0)), 1)
-                                                                 AS avg_days_between_visits
+            ELSE '3. Dormant' END                       AS status,
+       COUNT(*)                                         AS households,
+       ROUND(SUM(revenue))                              AS revenue,
+       ROUND(AVG(revenue / active_weeks), 2)            AS avg_weekly_spend
 FROM households
 GROUP BY status
 ORDER BY status;
-   status   | households | revenue | avg_weekly_spend | avg_days_between_visits 
-------------+------------+---------+------------------+-------------------------
- 1. Active  |       2026 | 7454289 |            39.87 |                    13.1
- 2. At risk |        196 |  299861 |            17.41 |                    25.7
- 3. Dormant |        278 |  303293 |            15.28 |                    40.3
+   status   | households | revenue | avg_weekly_spend 
+------------+------------+---------+------------------
+ 1. Active  |       2026 | 7454289 |            39.87
+ 2. At risk |        196 |  299861 |            17.41
+ 3. Dormant |        278 |  303293 |            15.28
 (3 rows)
 
 SELECT CASE WHEN income_desc IN ('Under 15K', '15-24K', '25-34K')  THEN '1. Under 35K'
@@ -236,70 +172,40 @@ SELECT CASE WHEN income_desc IN ('Under 15K', '15-24K', '25-34K')  THEN '1. Unde
             ELSE '4. 150K+' END                                    AS income_group,
        COUNT(*)                                                    AS households,
        ROUND(AVG(revenue / active_weeks), 2)                       AS avg_weekly_spend,
-       ROUND(SUM(revenue) / SUM(baskets), 2)                       AS avg_basket,
-       ROUND(AVG(1.0 * baskets / active_weeks), 2)                 AS visits_per_week
+       ROUND(SUM(revenue) / SUM(baskets), 2)                       AS avg_basket
 FROM households
 WHERE income_desc <> 'No data'
 GROUP BY income_group
 ORDER BY income_group;
- income_group | households | avg_weekly_spend | avg_basket | visits_per_week 
---------------+------------+------------------+------------+-----------------
- 1. Under 35K |        212 |            52.10 |      25.56 |            2.04
- 2. 35-74K    |        364 |            57.09 |      31.15 |            1.84
- 3. 75-149K   |        168 |            69.17 |      37.61 |            1.84
- 4. 150K+     |         57 |            94.39 |      49.38 |            1.91
+ income_group | households | avg_weekly_spend | avg_basket 
+--------------+------------+------------------+------------
+ 1. Under 35K |        212 |            52.10 |      25.56
+ 2. 35-74K    |        364 |            57.09 |      31.15
+ 3. 75-149K   |        168 |            69.17 |      37.61
+ 4. 150K+     |         57 |            94.39 |      49.38
 (4 rows)
 
-SELECT hh_comp_desc                                                AS family_type,
-       COUNT(*)                                                    AS households,
-       ROUND(AVG(revenue / active_weeks), 2)                       AS avg_weekly_spend,
-       ROUND(SUM(revenue) / SUM(baskets), 2)                       AS avg_basket
-FROM households
-WHERE hh_comp_desc <> 'No data'
-GROUP BY hh_comp_desc
-ORDER BY avg_weekly_spend DESC;
-   family_type    | households | avg_weekly_spend | avg_basket 
-------------------+------------+------------------+------------
- 2 Adults Kids    |        187 |            69.76 |      36.63
- 1 Adult Kids     |         47 |            67.12 |      33.10
- 2 Adults No Kids |        255 |            62.44 |      33.78
- Unknown          |         73 |            56.53 |      28.08
- Single Female    |        144 |            53.09 |      27.80
- Single Male      |         95 |            51.93 |      28.45
-(6 rows)
-
 WITH ranked AS (
-    SELECT household_key,
-           revenue,
+    SELECT revenue,
            targeted,
            ROW_NUMBER() OVER (ORDER BY revenue DESC) AS place
     FROM households
-),
-tiers AS (
-    SELECT CASE WHEN place <= 250  THEN '1. Top 10%'
-                WHEN place <= 500  THEN '2. Next 10%'
-                WHEN place <= 1250 THEN '3. Next 30%'
-                ELSE '4. Bottom 50%' END             AS tier,
-           COUNT(*)                                  AS households,
-           SUM(revenue)                              AS revenue,
-           ROUND(100 * AVG(targeted), 1)             AS got_campaigns_pct
-    FROM ranked
-    GROUP BY tier
 )
-SELECT tier,
-       households,
-       ROUND(revenue)                                               AS revenue,
-       ROUND(100 * revenue / SUM(revenue) OVER (), 1)               AS share_of_revenue_pct,
-       ROUND(100 * SUM(revenue) OVER (ORDER BY tier)
-                 / SUM(revenue) OVER (), 1)                         AS cumulative_share_pct,
-       got_campaigns_pct
-FROM tiers
+SELECT CASE WHEN place <= 250 THEN '1. Top 10%'
+            WHEN place <= 500 THEN '2. Next 10%'
+            ELSE '3. Other 80%' END                                AS tier,
+       COUNT(*)                                                    AS households,
+       ROUND(SUM(revenue))                                         AS revenue,
+       ROUND(100 * SUM(revenue) / (SELECT SUM(revenue) FROM households), 1)
+                                                                   AS share_of_revenue_pct,
+       ROUND(100 * AVG(targeted), 1)                               AS got_campaigns_pct
+FROM ranked
+GROUP BY tier
 ORDER BY tier;
-     tier      | households | revenue | share_of_revenue_pct | cumulative_share_pct | got_campaigns_pct 
----------------+------------+---------+----------------------+----------------------+-------------------
- 1. Top 10%    |        250 | 2763009 |                 34.3 |                 34.3 |              97.2
- 2. Next 10%   |        250 | 1511175 |                 18.8 |                 53.0 |              98.8
- 3. Next 30%   |        750 | 2521564 |                 31.3 |                 84.3 |              91.7
- 4. Bottom 50% |       1250 | 1261695 |                 15.7 |                100.0 |              32.5
-(4 rows)
+     tier     | households | revenue | share_of_revenue_pct | got_campaigns_pct 
+--------------+------------+---------+----------------------+-------------------
+ 1. Top 10%   |        250 | 2763009 |                 34.3 |              97.2
+ 2. Next 10%  |        250 | 1511175 |                 18.8 |              98.8
+ 3. Other 80% |       2000 | 3783260 |                 47.0 |              54.7
+(3 rows)
 
