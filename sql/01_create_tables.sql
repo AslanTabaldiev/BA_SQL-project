@@ -10,7 +10,7 @@
 
 DROP TABLE IF EXISTS transaction_data, product, hh_demographic,
                      campaign_desc, campaign_table, coupon,
-                     coupon_redempt, causal_data CASCADE;
+                     coupon_redempt, causal_data;
 
 -- One household = one loyalty card. Demographics exist only for part of them.
 CREATE TABLE hh_demographic (

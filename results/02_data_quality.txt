@@ -1,263 +1,254 @@
 SELECT COUNT(*)                      AS lines,
        COUNT(DISTINCT basket_id)     AS baskets,
        COUNT(DISTINCT household_key) AS households,
-       COUNT(DISTINCT store_id)      AS stores,
-       MIN(day) AS first_day, MAX(day) AS last_day,
-       MIN(week_no) AS first_week, MAX(week_no) AS last_week
+       MIN(day)                      AS first_day,
+       MAX(day)                      AS last_day,
+       MAX(week_no)                  AS last_week
 FROM transaction_data;
-  lines  | baskets | households | stores | first_day | last_day | first_week | last_week 
----------+---------+------------+--------+-----------+----------+------------+-----------
- 2595732 |  276484 |       2500 |    582 |         1 |      711 |          1 |       102
+  lines  | baskets | households | first_day | last_day | last_week 
+---------+---------+------------+-----------+----------+-----------
+ 2595732 |  276484 |       2500 |         1 |      711 |       102
 (1 row)
 
-SELECT week_no, COUNT(DISTINCT household_key) AS active_households
+SELECT week_no, COUNT(DISTINCT household_key) AS households
 FROM transaction_data
 WHERE week_no <= 20
 GROUP BY week_no
 ORDER BY week_no;
- week_no | active_households 
----------+-------------------
-       1 |                88
-       2 |               175
-       3 |               228
-       4 |               270
-       5 |               370
-       6 |               433
-       7 |               491
-       8 |               530
-       9 |               622
-      10 |               708
-      11 |               846
-      12 |               905
-      13 |               972
-      14 |              1119
-      15 |              1156
-      16 |              1309
-      17 |              1371
-      18 |              1313
-      19 |              1268
-      20 |              1319
+ week_no | households 
+---------+------------
+       1 |         88
+       2 |        175
+       3 |        228
+       4 |        270
+       5 |        370
+       6 |        433
+       7 |        491
+       8 |        530
+       9 |        622
+      10 |        708
+      11 |        846
+      12 |        905
+      13 |        972
+      14 |       1119
+      15 |       1156
+      16 |       1309
+      17 |       1371
+      18 |       1313
+      19 |       1268
+      20 |       1319
 (20 rows)
 
-SELECT 'transaction_data' AS table_name,
-       COUNT(*) - COUNT(household_key) AS null_household,
-       COUNT(*) - COUNT(basket_id)     AS null_basket,
-       COUNT(*) - COUNT(product_id)    AS null_product,
-       COUNT(*) - COUNT(sales_value)   AS null_sales,
-       COUNT(*) - COUNT(day)           AS null_day,
-       COUNT(*) - COUNT(store_id)      AS null_store
+SELECT COUNT(*) - COUNT(household_key) AS missing_household,
+       COUNT(*) - COUNT(basket_id)     AS missing_basket,
+       COUNT(*) - COUNT(product_id)    AS missing_product,
+       COUNT(*) - COUNT(sales_value)   AS missing_sales,
+       COUNT(*) - COUNT(day)           AS missing_day
 FROM transaction_data;
-    table_name    | null_household | null_basket | null_product | null_sales | null_day | null_store 
-------------------+----------------+-------------+--------------+------------+----------+------------
- transaction_data |              0 |           0 |            0 |          0 |        0 |          0
+ missing_household | missing_basket | missing_product | missing_sales | missing_day 
+-------------------+----------------+-----------------+---------------+-------------
+                 0 |              0 |               0 |             0 |           0
 (1 row)
 
-SELECT 'product' AS table_name,
-       COUNT(*) - COUNT(NULLIF(TRIM(department), ''))           AS missing_department,
-       COUNT(*) - COUNT(NULLIF(TRIM(brand), ''))                AS missing_brand,
-       COUNT(*) - COUNT(NULLIF(TRIM(commodity_desc), ''))       AS missing_commodity,
-       COUNT(*) - COUNT(NULLIF(TRIM(curr_size_of_product), '')) AS missing_size,
-       COUNT(*) FILTER (WHERE commodity_desc = 'NO COMMODITY DESCRIPTION') AS no_commodity_label
+SELECT SUM(CASE WHEN department IS NULL OR TRIM(department) = '' THEN 1 ELSE 0 END) AS missing_department,
+       SUM(CASE WHEN commodity_desc IS NULL OR TRIM(commodity_desc) = '' THEN 1 ELSE 0 END) AS missing_commodity,
+       SUM(CASE WHEN brand IS NULL OR TRIM(brand) = '' THEN 1 ELSE 0 END) AS missing_brand
 FROM product;
- table_name | missing_department | missing_brand | missing_commodity | missing_size | no_commodity_label 
-------------+--------------------+---------------+-------------------+--------------+--------------------
- product    |                 15 |             0 |                15 |        30607 |                490
+ missing_department | missing_commodity | missing_brand 
+--------------------+-------------------+---------------
+                 15 |                15 |             0
 (1 row)
 
-SELECT 'hh_demographic' AS table_name,
-       COUNT(*) - COUNT(NULLIF(TRIM(age_desc), ''))    AS missing_age,
-       COUNT(*) - COUNT(NULLIF(TRIM(income_desc), '')) AS missing_income,
-       COUNT(*) FILTER (WHERE kid_category_desc = 'None/Unknown') AS kids_unknown,
-       COUNT(*) FILTER (WHERE marital_status_code = 'U')          AS marital_unknown
+SELECT COUNT(*) - COUNT(age_desc)    AS missing_age,
+       COUNT(*) - COUNT(income_desc) AS missing_income,
+       SUM(CASE WHEN kid_category_desc = 'None/Unknown' THEN 1 ELSE 0 END) AS kids_unknown
 FROM hh_demographic;
-   table_name   | missing_age | missing_income | kids_unknown | marital_unknown 
-----------------+-------------+----------------+--------------+-----------------
- hh_demographic |           0 |              0 |          558 |             344
+ missing_age | missing_income | kids_unknown 
+-------------+----------------+--------------
+           0 |              0 |          558
 (1 row)
 
-SELECT 'coupon_redempt' AS table_name,
-       COUNT(*) - COUNT(household_key) AS null_household,
-       COUNT(*) - COUNT(coupon_upc)    AS null_coupon,
-       COUNT(*) - COUNT(campaign)      AS null_campaign
-FROM coupon_redempt;
-   table_name   | null_household | null_coupon | null_campaign 
-----------------+----------------+-------------+---------------
- coupon_redempt |              0 |           0 |             0
+SELECT (SELECT COUNT(DISTINCT household_key) FROM transaction_data) AS all_households,
+       (SELECT COUNT(*) FROM hh_demographic)                        AS with_demographics;
+ all_households | with_demographics 
+----------------+-------------------
+           2500 |               801
 (1 row)
 
-SELECT 'transaction_data (full row)' AS check_name,
-       COUNT(*) - (SELECT COUNT(*) FROM (SELECT DISTINCT * FROM transaction_data) d) AS duplicates
-FROM transaction_data
-UNION ALL
-SELECT 'transaction_data (basket + product)',
-       COUNT(*) - COUNT(DISTINCT (basket_id, product_id))
-FROM transaction_data
-UNION ALL
-SELECT 'product (product_id)',      COUNT(*) - COUNT(DISTINCT product_id)    FROM product
-UNION ALL
-SELECT 'hh_demographic (household)', COUNT(*) - COUNT(DISTINCT household_key) FROM hh_demographic
-UNION ALL
-SELECT 'campaign_desc (campaign)',  COUNT(*) - COUNT(DISTINCT campaign)      FROM campaign_desc
-UNION ALL
-SELECT 'campaign_table (household + campaign)',
-       COUNT(*) - COUNT(DISTINCT (household_key, campaign)) FROM campaign_table
-UNION ALL
-SELECT 'coupon_redempt (full row)',
-       COUNT(*) - COUNT(DISTINCT (household_key, day, coupon_upc, campaign)) FROM coupon_redempt
-UNION ALL
-SELECT 'coupon (full row)',
-       COUNT(*) - COUNT(DISTINCT (coupon_upc, product_id, campaign)) FROM coupon;
-              check_name               | duplicates 
----------------------------------------+------------
- transaction_data (full row)           |          0
- transaction_data (basket + product)   |          0
- product (product_id)                  |          0
- hh_demographic (household)            |          0
- campaign_desc (campaign)              |          0
- campaign_table (household + campaign) |          0
- coupon_redempt (full row)             |          0
- coupon (full row)                     |       5164
-(8 rows)
+SELECT COUNT(*) AS duplicated_pairs
+FROM (SELECT basket_id, product_id
+      FROM transaction_data
+      GROUP BY basket_id, product_id
+      HAVING COUNT(*) > 1) AS d;
+ duplicated_pairs 
+------------------
+                0
+(1 row)
+
+SELECT COUNT(*) AS duplicated_products
+FROM (SELECT product_id FROM product
+      GROUP BY product_id HAVING COUNT(*) > 1) AS d;
+ duplicated_products 
+---------------------
+                   0
+(1 row)
+
+SELECT COUNT(*) AS duplicated_households
+FROM (SELECT household_key FROM hh_demographic
+      GROUP BY household_key HAVING COUNT(*) > 1) AS d;
+ duplicated_households 
+-----------------------
+                     0
+(1 row)
+
+SELECT COUNT(*) AS duplicated_redemptions
+FROM (SELECT household_key, day, coupon_upc, campaign FROM coupon_redempt
+      GROUP BY household_key, day, coupon_upc, campaign HAVING COUNT(*) > 1) AS d;
+ duplicated_redemptions 
+------------------------
+                      0
+(1 row)
+
+SELECT COUNT(*) AS all_rows,
+       (SELECT COUNT(*) FROM (SELECT DISTINCT coupon_upc, product_id, campaign
+                              FROM coupon) AS u) AS unique_rows
+FROM coupon;
+ all_rows | unique_rows 
+----------+-------------
+   124548 |      119384
+(1 row)
 
 SELECT coupon_upc, product_id, campaign, COUNT(*) AS copies
 FROM coupon
 GROUP BY coupon_upc, product_id, campaign
 HAVING COUNT(*) > 1
 ORDER BY copies DESC
-LIMIT 10;
+LIMIT 5;
  coupon_upc  | product_id | campaign | copies 
 -------------+------------+----------+--------
  57940011075 |     921912 |       27 |     19
  57940011080 |     921912 |       27 |     19
  57940018081 |    6704447 |       27 |     17
  57940018076 |    6704447 |       27 |     17
- 54589314187 |    1024433 |       27 |     16
- 54589314175 |    1024433 |       27 |     16
  57940018076 |    7167488 |       27 |     16
- 57940018081 |    7167488 |       27 |     16
- 51111122275 |    5565415 |       27 |     15
- 54100027032 |    1118641 |       27 |     15
-(10 rows)
+(5 rows)
 
-SELECT 'transactions without product' AS check_name, COUNT(*) AS bad_rows
+SELECT COUNT(*) AS lines_without_product
 FROM transaction_data t
-WHERE NOT EXISTS (SELECT 1 FROM product p WHERE p.product_id = t.product_id)
-UNION ALL
-SELECT 'demographics without transactions', COUNT(*)
-FROM hh_demographic h
-WHERE NOT EXISTS (SELECT 1 FROM transaction_data t WHERE t.household_key = h.household_key)
-UNION ALL
-SELECT 'campaign_table without campaign_desc', COUNT(*)
-FROM campaign_table c
-WHERE NOT EXISTS (SELECT 1 FROM campaign_desc d WHERE d.campaign = c.campaign)
-UNION ALL
-SELECT 'campaign_table: type differs from campaign_desc', COUNT(*)
-FROM campaign_table c
-JOIN campaign_desc d ON d.campaign = c.campaign
-WHERE c.description <> d.description
-UNION ALL
-SELECT 'redemptions without campaign_desc', COUNT(*)
-FROM coupon_redempt r
-WHERE NOT EXISTS (SELECT 1 FROM campaign_desc d WHERE d.campaign = r.campaign)
-UNION ALL
-SELECT 'redemptions by a household that was not targeted', COUNT(*)
-FROM coupon_redempt r
-WHERE NOT EXISTS (SELECT 1 FROM campaign_table c
-                  WHERE c.campaign = r.campaign AND c.household_key = r.household_key)
-UNION ALL
-SELECT 'redemptions of a coupon not in coupon table', COUNT(*)
-FROM coupon_redempt r
-WHERE NOT EXISTS (SELECT 1 FROM coupon c
-                  WHERE c.campaign = r.campaign AND c.coupon_upc = r.coupon_upc)
-UNION ALL
-SELECT 'redemptions outside the campaign dates', COUNT(*)
-FROM coupon_redempt r
-JOIN campaign_desc d ON d.campaign = r.campaign
-WHERE r.day NOT BETWEEN d.start_day AND d.end_day;
-                    check_name                    | bad_rows 
---------------------------------------------------+----------
- redemptions without campaign_desc                |        0
- campaign_table without campaign_desc             |        0
- redemptions by a household that was not targeted |        0
- redemptions outside the campaign dates           |        0
- campaign_table: type differs from campaign_desc  |        0
- redemptions of a coupon not in coupon table      |        0
- demographics without transactions                |        0
- transactions without product                     |        0
-(8 rows)
-
-SELECT COUNT(*) FILTER (WHERE sales_value = 0)                 AS zero_sales,
-       COUNT(*) FILTER (WHERE quantity = 0)                    AS zero_quantity,
-       COUNT(*) FILTER (WHERE sales_value < 0)                 AS negative_sales,
-       COUNT(*) FILTER (WHERE retail_disc > 0)                 AS positive_card_discount,
-       COUNT(*) FILTER (WHERE coupon_disc > 0)                 AS positive_coupon_discount,
-       COUNT(*) FILTER (WHERE trans_time % 100 >= 60
-                           OR trans_time > 2359)               AS bad_time,
-       MAX(quantity)                                           AS max_quantity
-FROM transaction_data;
- zero_sales | zero_quantity | negative_sales | positive_card_discount | positive_coupon_discount | bad_time | max_quantity 
-------------+---------------+----------------+------------------------+--------------------------+----------+--------------
-      18879 |         14466 |              0 |                     10 |                        0 |        0 |        89638
+LEFT JOIN product p ON p.product_id = t.product_id
+WHERE p.product_id IS NULL;
+ lines_without_product 
+-----------------------
+                     0
 (1 row)
 
-SELECT p.department, MAX(t.quantity) AS max_quantity, COUNT(*) AS lines
+SELECT COUNT(*) AS redemptions_without_campaign
+FROM coupon_redempt r
+LEFT JOIN campaign_desc d ON d.campaign = r.campaign
+WHERE d.campaign IS NULL;
+ redemptions_without_campaign 
+------------------------------
+                            0
+(1 row)
+
+SELECT COUNT(*) AS redemptions_not_targeted
+FROM coupon_redempt r
+LEFT JOIN campaign_table c ON c.campaign = r.campaign
+                          AND c.household_key = r.household_key
+WHERE c.household_key IS NULL;
+ redemptions_not_targeted 
+--------------------------
+                        0
+(1 row)
+
+SELECT SUM(CASE WHEN sales_value = 0 THEN 1 ELSE 0 END) AS zero_sales,
+       SUM(CASE WHEN quantity = 0 THEN 1 ELSE 0 END)    AS zero_quantity,
+       SUM(CASE WHEN sales_value < 0 THEN 1 ELSE 0 END) AS negative_sales,
+       MAX(quantity)                                    AS max_quantity
+FROM transaction_data;
+ zero_sales | zero_quantity | negative_sales | max_quantity 
+------------+---------------+----------------+--------------
+      18879 |         14466 |              0 |        89638
+(1 row)
+
+SELECT p.department, MAX(t.quantity) AS max_quantity
 FROM transaction_data t
 JOIN product p ON p.product_id = t.product_id
 GROUP BY p.department
 ORDER BY max_quantity DESC
-LIMIT 5;
-   department    | max_quantity |  lines  
------------------+--------------+---------
- KIOSK-GAS       |        89638 |   22059
- MISC SALES TRAN |        85055 |    6050
- PRODUCE         |          144 |  257290
- DRUG GM         |           90 |  277232
- GROCERY         |           60 | 1646076
-(5 rows)
+LIMIT 3;
+   department    | max_quantity 
+-----------------+--------------
+ KIOSK-GAS       |        89638
+ MISC SALES TRAN |        85055
+ PRODUCE         |          144
+(3 rows)
 
-SELECT COUNT(DISTINCT t.household_key)                         AS households_with_purchases,
-       COUNT(DISTINCT h.household_key)                         AS with_demographics,
-       ROUND(100.0 * COUNT(DISTINCT h.household_key)
-                   / COUNT(DISTINCT t.household_key), 1)       AS coverage_pct
-FROM transaction_data t
-LEFT JOIN hh_demographic h ON h.household_key = t.household_key;
- households_with_purchases | with_demographics | coverage_pct 
----------------------------+-------------------+--------------
-                      2500 |               801 |         32.0
-(1 row)
-
-DROP VIEW IF EXISTS v_baskets, v_sales, v_coupon CASCADE;
-CREATE VIEW v_sales AS
-SELECT t.*,
+DROP TABLE IF EXISTS sales, baskets, households, campaign_households, coupon_clean;
+CREATE TABLE sales AS
+SELECT t.household_key,
+       t.basket_id,
+       t.day,
+       t.week_no,
+       t.sales_value,
+       t.retail_disc,
+       t.coupon_disc,
+       t.coupon_match_disc,
        p.department,
-       p.commodity_desc,
-       p.brand
+       p.commodity_desc
 FROM transaction_data t
 JOIN product p ON p.product_id = t.product_id
 WHERE t.sales_value > 0
   AND t.quantity > 0;
-CREATE VIEW v_coupon AS
-SELECT DISTINCT coupon_upc, product_id, campaign
-FROM coupon;
-CREATE VIEW v_baskets AS
+CREATE TABLE baskets AS
 SELECT basket_id,
        household_key,
-       MIN(day)          AS day,
-       MIN(week_no)      AS week_no,
-       MIN(store_id)     AS store_id,
-       SUM(sales_value)  AS basket_value,
-       SUM(retail_disc)  AS card_discount,
-       SUM(coupon_disc + coupon_match_disc) AS coupon_discount,
-       COUNT(*)          AS lines
-FROM v_sales
+       MIN(day)                                AS day,
+       MIN(week_no)                            AS week_no,
+       SUM(sales_value)                        AS basket_value,
+       -SUM(retail_disc + coupon_disc + coupon_match_disc) AS discount
+FROM sales
 GROUP BY basket_id, household_key;
-SELECT (SELECT COUNT(*) FROM transaction_data)            AS raw_lines,
-       (SELECT COUNT(*) FROM v_sales)                     AS clean_lines,
-       (SELECT COUNT(*) FROM transaction_data)
-     - (SELECT COUNT(*) FROM v_sales)                     AS removed_lines,
-       (SELECT COUNT(*) FROM coupon) - (SELECT COUNT(*) FROM v_coupon) AS removed_coupon_dups;
- raw_lines | clean_lines | removed_lines | removed_coupon_dups 
------------+-------------+---------------+---------------------
-   2595732 |     2576815 |         18917 |                5164
+CREATE TABLE households AS
+SELECT b.household_key,
+       SUM(b.basket_value)                     AS revenue,
+       COUNT(*)                                AS baskets,
+       COUNT(DISTINCT b.day)                   AS shop_days,
+       MIN(b.day)                              AS first_day,
+       MAX(b.day)                              AS last_day,
+       MAX(b.week_no) - MIN(b.week_no) + 1     AS active_weeks,
+       CASE WHEN b.household_key IN (SELECT household_key FROM campaign_table)
+            THEN 1 ELSE 0 END                  AS targeted,
+       CASE WHEN b.household_key IN (SELECT household_key FROM coupon_redempt)
+            THEN 1 ELSE 0 END                  AS redeemed,
+       COALESCE(d.income_desc, 'No data')      AS income_desc,
+       COALESCE(d.hh_comp_desc, 'No data')     AS hh_comp_desc
+FROM baskets b
+LEFT JOIN hh_demographic d ON d.household_key = b.household_key
+GROUP BY b.household_key, d.income_desc, d.hh_comp_desc;
+CREATE TABLE campaign_households AS
+SELECT c.campaign,
+       d.description                           AS campaign_type,
+       d.start_day,
+       d.end_day,
+       c.household_key,
+       CASE WHEN r.household_key IS NULL THEN 0 ELSE 1 END AS redeemed
+FROM campaign_table c
+JOIN campaign_desc d ON d.campaign = c.campaign
+LEFT JOIN (SELECT DISTINCT campaign, household_key FROM coupon_redempt) r
+       ON r.campaign = c.campaign
+      AND r.household_key = c.household_key;
+CREATE TABLE coupon_clean AS
+SELECT DISTINCT coupon_upc, product_id, campaign
+FROM coupon;
+SELECT (SELECT COUNT(*) FROM transaction_data) AS raw_lines,
+       (SELECT COUNT(*) FROM sales)            AS clean_lines,
+       (SELECT COUNT(*) FROM coupon)           AS raw_coupons,
+       (SELECT COUNT(*) FROM coupon_clean)     AS clean_coupons,
+       (SELECT COUNT(*) FROM households)       AS households,
+       (SELECT COUNT(*) FROM campaign_households) AS household_campaigns;
+ raw_lines | clean_lines | raw_coupons | clean_coupons | households | household_campaigns 
+-----------+-------------+-------------+---------------+------------+---------------------
+   2595732 |     2576815 |      124548 |        119384 |       2500 |                7208
 (1 row)
 

@@ -27,8 +27,9 @@ no change in spending.
   under 5% redemption.
 - TypeC: 7.7% redemption, but only 44 households redeemed in total, so the
   +8.2% change is not reliable.
-- TypeB and TypeC are sent mostly to customers who already spend ~$80 a week
-  (TypeA: ~$56). We give coupons to people who would buy anyway.
+- Campaigns go mostly to customers who already spend a lot: 97% of the top 10%
+  get campaigns, but only 32.5% of the bottom half. We often give coupons to
+  people who would buy anyway.
 
 **Discounts (Q4).** Discounts are **15.0%** of the full shelf price. Loyalty-card
 discounts cost **$1.38M**, coupons only **$40K** — the card is 97% of the cost.
@@ -58,7 +59,7 @@ and frozen bread (6.5%).
 2. **Always keep a control group.** Hold back 10% of the selected households in
    every campaign. Without it we cannot prove that a campaign *caused* extra sales.
 3. **Target the middle, not only the top.** 97% of the top 10% already get our
-   campaigns, but only 24% or less of the bottom 30%. Test campaigns on the middle
+   campaigns, but only a third of the bottom 50%. Test campaigns on the middle
    tier, where there is room to grow.
 4. **Fight the drop in frequency.** Revenue grows only through basket size. Add a
    visit-based reward (for example, a bonus for 5 trips in 4 weeks) and track KPI 3.

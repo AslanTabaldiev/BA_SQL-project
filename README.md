@@ -48,7 +48,7 @@ Things to know about the data:
 |---|---|
 | `sql/01_create_tables.sql` | creates the 8 tables (no keys on purpose) |
 | `sql/01b_load_data.sql` | loads the CSV files with `\copy` |
-| `sql/02_data_quality.sql` | missing values, duplicates, orphan keys, strange values; creates clean views `v_sales`, `v_baskets`, `v_coupon` |
+| `sql/02_data_quality.sql` | missing values, duplicates, broken keys, strange values; creates prepared tables `sales`, `baskets`, `households`, `campaign_households`, `coupon_clean` |
 | `sql/03_business_questions.sql` | 8 business questions (Q1–Q8) |
 | `sql/04_kpi.sql` | 6 KPIs with definitions |
 | `sql/05_summary_report.sql` | summary report: KPI scorecard, campaign scorecard, customer health |
@@ -84,7 +84,7 @@ Requirements: PostgreSQL 14+ (I used Postgres.app on macOS) and `psql` or pgAdmi
    Tool, then import every CSV with *right click on the table → Import/Export
    Data* (Format `csv`, Options → **Header ON**). Then open `02`–`05` in the
    Query Tool and run them (F5). Script `02` must run first: it creates the
-   views that `03`–`05` use.
+   prepared tables that `03`–`05` use.
 
 All queries together run in under 10 seconds on a laptop.
 
@@ -94,14 +94,14 @@ Results of every question: [REPORT.md](REPORT.md).
 
 | # | Question (as the manager asks it) | SQL techniques |
 |---|---|---|
-| Q1 | Is the business growing? Revenue and active customers by month vs the previous month. | CTE, GROUP BY, LAG, moving AVG |
-| Q2 | Which campaign type actually makes customers use coupons, given its reach? | CTEs, LEFT JOIN, RANK / AVG OVER (PARTITION BY) |
-| Q3 | Do customers who use coupons spend more? Is it worth sending campaigns? | CTE, CASE, EXISTS, FILTER, before/during comparison |
+| Q1 | Is the business growing? Revenue and active customers by month vs the previous month. | CTE, GROUP BY, LAG, AVG OVER (ROWS BETWEEN) |
+| Q2 | Which campaign type actually makes customers use coupons, given its reach? | GROUP BY, AVG of a 0/1 flag |
+| Q3 | Do customers who use coupons spend more? Is it worth sending campaigns? | CASE, CTE, JOIN, before/during comparison |
 | Q4 | How much do we give away in card and coupon discounts, and where? | GROUP BY, HAVING, SUM() OVER () |
-| Q5 | Which product categories are bought with coupons the most? | CTE, FILTER, DENSE_RANK |
-| Q6 | How many customers have gone quiet and how much did they bring? | CTEs, LAG, PERCENTILE_CONT, CASE |
-| Q7 | Which segments (income, family type) are the most valuable? | JOIN, CASE, RANK |
-| Q8 | How much do we depend on our best customers? | NTILE, running SUM() OVER |
+| Q5 | Which product categories are bought with coupons the most? | SUM(CASE ...), ORDER BY, LIMIT |
+| Q6 | How many customers have gone quiet and how much did they bring? | CASE, NULLIF |
+| Q7 | Which segments (income, family type) are the most valuable? | CASE recoding, COALESCE |
+| Q8 | How much do we depend on our best customers? | CTE, ROW_NUMBER, SUM() OVER |
 
 ## KPIs
 
@@ -118,10 +118,10 @@ Results of every question: [REPORT.md](REPORT.md).
 
 - No NULLs in key columns of any table.
 - **Duplicates:** none in transactions, products, households, campaigns or
-  redemptions; **5,164 duplicate rows in `coupon`** — removed in the view `v_coupon`.
+  redemptions; **5,164 duplicate rows in `coupon`** — removed in the table `coupon_clean`.
 - **Orphan keys:** none (every transaction has a product, every redemption has
   a campaign and a targeted household, all redemptions are inside campaign dates).
 - **Strange values:** 18,879 lines with `sales_value = 0` and 14,466 with
-  `quantity = 0` (returns/voids) — excluded in `v_sales` (0.7% of lines).
+  `quantity = 0` (returns/voids) — excluded in the table `sales` (0.7% of lines).
   Fuel (KIOSK-GAS) has huge `quantity` values, so the analysis uses money, not quantity.
 - Demographics exist only for 801 of 2,500 households (32%); Q7 is based on them only.
