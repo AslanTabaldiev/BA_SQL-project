@@ -11,34 +11,28 @@ LEFT JOIN (SELECT DISTINCT household_key, campaign FROM coupon_redempt) r
                 7208 |             889 |                12.3
 (1 row)
 
-WITH periods AS (
-    SELECT (week_no - 18) / 4 + 1          AS period_no,
-           SUM(basket_value)               AS revenue,
-           COUNT(*)                        AS baskets,
-           COUNT(DISTINCT household_key)   AS households
-    FROM v_baskets
-    WHERE week_no BETWEEN 18 AND 101
-    GROUP BY (week_no - 18) / 4 + 1
-)
-SELECT period_no,
-       households,
-       ROUND(revenue / baskets, 2)                 AS avg_basket,
-       ROUND(1.0 * baskets / households, 2)        AS baskets_per_household
-FROM periods
-WHERE period_no IN (1, (SELECT MAX(period_no) FROM periods))
-UNION ALL
-SELECT NULL,                                      -- whole period, all weeks
-       COUNT(DISTINCT household_key),
-       ROUND(SUM(basket_value) / COUNT(*), 2),
-       NULL
+SELECT ROUND(SUM(basket_value) / COUNT(*), 2)              AS avg_basket
+FROM v_baskets;
+ avg_basket 
+------------
+      29.24
+(1 row)
+
+SELECT CASE WHEN week_no BETWEEN 18 AND 21 THEN 'weeks 18-21'
+            ELSE 'weeks 98-101' END                         AS period,
+       COUNT(DISTINCT household_key)                        AS households,
+       ROUND(SUM(basket_value) / COUNT(*), 2)               AS avg_basket,
+       ROUND(1.0 * COUNT(*) / COUNT(DISTINCT household_key), 2) AS baskets_per_household
 FROM v_baskets
-ORDER BY period_no NULLS LAST;
- period_no | households | avg_basket | baskets_per_household 
------------+------------+------------+-----------------------
-         1 |       1979 |      26.29 |                  6.11
-        21 |       2005 |      33.35 |                  5.65
-           |       2500 |      29.24 |                      
-(3 rows)
+WHERE week_no BETWEEN 18 AND 21
+   OR week_no BETWEEN 98 AND 101
+GROUP BY 1
+ORDER BY 1;
+    period    | households | avg_basket | baskets_per_household 
+--------------+------------+------------+-----------------------
+ weeks 18-21  |       1979 |      26.29 |                  6.11
+ weeks 98-101 |       2005 |      33.35 |                  5.65
+(2 rows)
 
 WITH last_visit AS (
     SELECT household_key, MAX(day) AS last_day

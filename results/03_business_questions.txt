@@ -14,13 +14,13 @@ SELECT period_no,
        ROUND(revenue)                                        AS revenue,
        active_households,
        ROUND(revenue / baskets, 2)                           AS avg_basket,
-       ROUND(100.0 * (revenue - LAG(revenue) OVER w)
-                   / LAG(revenue) OVER w, 1)                 AS revenue_change_pct,
-       active_households - LAG(active_households) OVER w     AS households_change,
+       ROUND(100.0 * (revenue - LAG(revenue) OVER (ORDER BY period_no))
+                   / LAG(revenue) OVER (ORDER BY period_no), 1) AS revenue_change_pct,
+       active_households
+         - LAG(active_households) OVER (ORDER BY period_no)  AS households_change,
        ROUND(AVG(revenue) OVER (ORDER BY period_no
              ROWS BETWEEN 2 PRECEDING AND CURRENT ROW))      AS revenue_3m_avg
 FROM periods
-WINDOW w AS (ORDER BY period_no)
 ORDER BY period_no;
  period_no | weeks  | revenue | active_households | avg_basket | revenue_change_pct | households_change | revenue_3m_avg 
 -----------+--------+---------+-------------------+------------+--------------------+-------------------+----------------
@@ -58,11 +58,6 @@ redeemed AS (                -- households that used a coupon of the campaign
            COUNT(*)                      AS redemptions
     FROM coupon_redempt
     GROUP BY campaign
-),
-coupons AS (                 -- how many products the campaign coupons cover
-    SELECT campaign, COUNT(DISTINCT product_id) AS products_on_coupon
-    FROM v_coupon
-    GROUP BY campaign
 )
 SELECT d.description                                         AS campaign_type,
        COUNT(*)                                              AS campaigns,
@@ -74,19 +69,17 @@ SELECT d.description                                         AS campaign_type,
                    / SUM(t.targeted_hh), 1)                  AS redemption_rate_pct,
        SUM(COALESCE(r.redemptions, 0))                       AS redemptions,
        ROUND(1.0 * SUM(COALESCE(r.redemptions, 0))
-                 / NULLIF(SUM(r.redeeming_hh), 0), 2)        AS coupons_per_redeemer,
-       ROUND(AVG(c.products_on_coupon))                      AS avg_products_on_coupon
+                 / NULLIF(SUM(r.redeeming_hh), 0), 2)        AS coupons_per_redeemer
 FROM campaign_desc d
 JOIN targeted      t ON t.campaign = d.campaign
 LEFT JOIN redeemed r ON r.campaign = d.campaign
-LEFT JOIN coupons  c ON c.campaign = d.campaign
 GROUP BY d.description
 ORDER BY redemption_rate_pct DESC;
- campaign_type | campaigns | avg_days | targeted_hh | avg_reach_per_campaign | redeeming_hh | redemption_rate_pct | redemptions | coupons_per_redeemer | avg_products_on_coupon 
----------------+-----------+----------+-------------+------------------------+--------------+---------------------+-------------+----------------------+------------------------
- TypeA         |         5 |       48 |        3979 |                    796 |          635 |                16.0 |        1791 |                 2.82 |                  18982
- TypeB         |        19 |       39 |        2655 |                    140 |          210 |                 7.9 |         454 |                 2.16 |                    667
- TypeC         |         6 |       76 |         574 |                     96 |           44 |                 7.7 |          73 |                 1.66 |                    422
+ campaign_type | campaigns | avg_days | targeted_hh | avg_reach_per_campaign | redeeming_hh | redemption_rate_pct | redemptions | coupons_per_redeemer 
+---------------+-----------+----------+-------------+------------------------+--------------+---------------------+-------------+----------------------
+ TypeA         |         5 |       48 |        3979 |                    796 |          635 |                16.0 |        1791 |                 2.82
+ TypeB         |        19 |       39 |        2655 |                    140 |          210 |                 7.9 |         454 |                 2.16
+ TypeC         |         6 |       76 |         574 |                     96 |           44 |                 7.7 |          73 |                 1.66
 (3 rows)
 
 WITH per_campaign AS (

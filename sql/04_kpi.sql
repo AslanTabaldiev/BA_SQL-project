@@ -32,28 +32,21 @@ LEFT JOIN (SELECT DISTINCT household_key, campaign FROM coupon_redempt) r
 -- Both are shown for the first and the last 4-week period (weeks 18-21
 -- vs 98-101) to see the direction.
 -- ---------------------------------------------------------------------
-WITH periods AS (
-    SELECT (week_no - 18) / 4 + 1          AS period_no,
-           SUM(basket_value)               AS revenue,
-           COUNT(*)                        AS baskets,
-           COUNT(DISTINCT household_key)   AS households
-    FROM v_baskets
-    WHERE week_no BETWEEN 18 AND 101
-    GROUP BY (week_no - 18) / 4 + 1
-)
-SELECT period_no,
-       households,
-       ROUND(revenue / baskets, 2)                 AS avg_basket,
-       ROUND(1.0 * baskets / households, 2)        AS baskets_per_household
-FROM periods
-WHERE period_no IN (1, (SELECT MAX(period_no) FROM periods))
-UNION ALL
-SELECT NULL,                                      -- whole period, all weeks
-       COUNT(DISTINCT household_key),
-       ROUND(SUM(basket_value) / COUNT(*), 2),
-       NULL
+-- Whole period:
+SELECT ROUND(SUM(basket_value) / COUNT(*), 2)              AS avg_basket
+FROM v_baskets;
+
+-- First vs last 4-week period:
+SELECT CASE WHEN week_no BETWEEN 18 AND 21 THEN 'weeks 18-21'
+            ELSE 'weeks 98-101' END                         AS period,
+       COUNT(DISTINCT household_key)                        AS households,
+       ROUND(SUM(basket_value) / COUNT(*), 2)               AS avg_basket,
+       ROUND(1.0 * COUNT(*) / COUNT(DISTINCT household_key), 2) AS baskets_per_household
 FROM v_baskets
-ORDER BY period_no NULLS LAST;
+WHERE week_no BETWEEN 18 AND 21
+   OR week_no BETWEEN 98 AND 101
+GROUP BY 1
+ORDER BY 1;
 
 
 -- ---------------------------------------------------------------------

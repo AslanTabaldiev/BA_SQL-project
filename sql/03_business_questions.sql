@@ -33,13 +33,13 @@ SELECT period_no,
        ROUND(revenue)                                        AS revenue,
        active_households,
        ROUND(revenue / baskets, 2)                           AS avg_basket,
-       ROUND(100.0 * (revenue - LAG(revenue) OVER w)
-                   / LAG(revenue) OVER w, 1)                 AS revenue_change_pct,
-       active_households - LAG(active_households) OVER w     AS households_change,
+       ROUND(100.0 * (revenue - LAG(revenue) OVER (ORDER BY period_no))
+                   / LAG(revenue) OVER (ORDER BY period_no), 1) AS revenue_change_pct,
+       active_households
+         - LAG(active_households) OVER (ORDER BY period_no)  AS households_change,
        ROUND(AVG(revenue) OVER (ORDER BY period_no
              ROWS BETWEEN 2 PRECEDING AND CURRENT ROW))      AS revenue_3m_avg
 FROM periods
-WINDOW w AS (ORDER BY period_no)
 ORDER BY period_no;
 
 
@@ -62,11 +62,6 @@ redeemed AS (                -- households that used a coupon of the campaign
            COUNT(*)                      AS redemptions
     FROM coupon_redempt
     GROUP BY campaign
-),
-coupons AS (                 -- how many products the campaign coupons cover
-    SELECT campaign, COUNT(DISTINCT product_id) AS products_on_coupon
-    FROM v_coupon
-    GROUP BY campaign
 )
 SELECT d.description                                         AS campaign_type,
        COUNT(*)                                              AS campaigns,
@@ -78,12 +73,10 @@ SELECT d.description                                         AS campaign_type,
                    / SUM(t.targeted_hh), 1)                  AS redemption_rate_pct,
        SUM(COALESCE(r.redemptions, 0))                       AS redemptions,
        ROUND(1.0 * SUM(COALESCE(r.redemptions, 0))
-                 / NULLIF(SUM(r.redeeming_hh), 0), 2)        AS coupons_per_redeemer,
-       ROUND(AVG(c.products_on_coupon))                      AS avg_products_on_coupon
+                 / NULLIF(SUM(r.redeeming_hh), 0), 2)        AS coupons_per_redeemer
 FROM campaign_desc d
 JOIN targeted      t ON t.campaign = d.campaign
 LEFT JOIN redeemed r ON r.campaign = d.campaign
-LEFT JOIN coupons  c ON c.campaign = d.campaign
 GROUP BY d.description
 ORDER BY redemption_rate_pct DESC;
 

@@ -79,11 +79,11 @@ Value tier from household revenue (NTILE); active ≤ 28 days since last purchas
 
 ### Q2. Which campaign type makes customers use coupons?
 
-| campaign_type | campaigns | avg_days | targeted_hh | avg_reach_per_campaign | redeeming_hh | redemption_rate_pct | redemptions | coupons_per_redeemer | avg_products_on_coupon |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| TypeA | 5 | 48 | 3979 | 796 | 635 | 16.0 | 1791 | 2.82 | 18982 |
-| TypeB | 19 | 39 | 2655 | 140 | 210 | 7.9 | 454 | 2.16 | 667 |
-| TypeC | 6 | 76 | 574 | 96 | 44 | 7.7 | 73 | 1.66 | 422 |
+| campaign_type | campaigns | avg_days | targeted_hh | avg_reach_per_campaign | redeeming_hh | redemption_rate_pct | redemptions | coupons_per_redeemer |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| TypeA | 5 | 48 | 3979 | 796 | 635 | 16.0 | 1791 | 2.82 |
+| TypeB | 19 | 39 | 2655 | 140 | 210 | 7.9 | 454 | 2.16 |
+| TypeC | 6 | 76 | 574 | 96 | 44 | 7.7 | 73 | 1.66 |
 
 ### Q2b. Every campaign, ranked inside its type
 
