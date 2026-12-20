@@ -52,13 +52,15 @@ Things to know about the data:
 | `sql/03_business_questions.sql` | 8 business questions (Q1–Q8) |
 | `sql/04_kpi.sql` | 6 KPIs with definitions |
 | `sql/05_summary_report.sql` | summary report: KPI scorecard, campaign scorecard, customer health |
+| `REPORT.md` | **summary report with results** (output of 05 + results of Q1–Q8 as tables) |
+| `results/` | full text output of scripts 02–05 |
 | `MEMO.md` | memo for the manager: findings, recommendations, limits |
 
 ## How to run
 
 Requirements: PostgreSQL 14+ (I used Postgres.app on macOS) and `psql` or pgAdmin 4.
 
-1. Download the dataset from Kaggle and put the CSV files in the folder `data/`
+1. Download the dataset from [Kaggle](https://www.kaggle.com/datasets/frtgnn/dunnhumby-the-complete-journey) and put the CSV files in the folder `data/`
    inside the project (`data/transaction_data.csv`, `data/product.csv`, …).
 
 2. Create the database (in pgAdmin Query Tool or psql):
@@ -87,6 +89,8 @@ Requirements: PostgreSQL 14+ (I used Postgres.app on macOS) and `psql` or pgAdmi
 All queries together run in under 10 seconds on a laptop.
 
 ## Business questions
+
+Results of every question: [REPORT.md](REPORT.md).
 
 | # | Question (as the manager asks it) | SQL techniques |
 |---|---|---|
