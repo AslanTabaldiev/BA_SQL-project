@@ -14,22 +14,6 @@ FROM baskets;
       29.24
 (1 row)
 
-SELECT CASE WHEN week_no <= 21 THEN 'weeks 18-21'
-            ELSE 'weeks 98-101' END                           AS period,
-       COUNT(DISTINCT household_key)                          AS households,
-       ROUND(SUM(basket_value) / COUNT(*), 2)                 AS avg_basket,
-       ROUND(1.0 * COUNT(*) / COUNT(DISTINCT household_key), 2) AS baskets_per_household
-FROM baskets
-WHERE week_no BETWEEN 18 AND 21
-   OR week_no BETWEEN 98 AND 101
-GROUP BY period
-ORDER BY period;
-    period    | households | avg_basket | baskets_per_household 
---------------+------------+------------+-----------------------
- weeks 18-21  |       1979 |      26.29 |                  6.11
- weeks 98-101 |       2005 |      33.35 |                  5.65
-(2 rows)
-
 SELECT COUNT(*)                                                    AS households,
        SUM(CASE WHEN 711 - last_day > 56 THEN 1 ELSE 0 END)        AS dormant,
        ROUND(100.0 * SUM(CASE WHEN 711 - last_day > 56 THEN 1 ELSE 0 END)
@@ -48,18 +32,5 @@ FROM baskets;
  revenue | discounts | discount_rate_pct 
 ---------+-----------+-------------------
  8057444 |   1423420 |              15.0
-(1 row)
-
-WITH ranked AS (
-    SELECT revenue,
-           ROW_NUMBER() OVER (ORDER BY revenue DESC) AS place
-    FROM households
-)
-SELECT ROUND(100 * SUM(CASE WHEN place <= 500 THEN revenue ELSE 0 END)
-                 / SUM(revenue), 1)                                 AS top20_share_pct
-FROM ranked;
- top20_share_pct 
------------------
-            53.0
 (1 row)
 

@@ -11,10 +11,8 @@ The appendix shows the results of the business questions from
 |---|---:|
 | KPI 1. Coupon redemption rate, % | 12.3 |
 | KPI 2. Average basket, $ | 29.24 |
-| KPI 3. Baskets per household per 4 weeks (weeks 98-101) | 5.65 |
-| KPI 4. Dormant households, % | 11.1 |
-| KPI 5. Discount rate, % | 15.0 |
-| KPI 6. Revenue share of top 20% households, % | 53.0 |
+| KPI 3. Dormant households, % | 11.1 |
+| KPI 4. Discount rate, % | 15.0 |
 
 ## Part 2. First vs last 4-week period
 

@@ -9,11 +9,7 @@
 -- =====================================================================
 
 
--- Part 1. KPI scorecard: all six KPIs in one table (UNION ALL)
-WITH ranked AS (
-    SELECT revenue, ROW_NUMBER() OVER (ORDER BY revenue DESC) AS place
-    FROM households
-)
+-- Part 1. KPI scorecard: all four KPIs in one table (UNION ALL)
 SELECT 'KPI 1. Coupon redemption rate, %' AS kpi,
        ROUND(100 * AVG(redeemed), 1)      AS value
 FROM campaign_households
@@ -22,22 +18,14 @@ SELECT 'KPI 2. Average basket, $',
        ROUND(SUM(basket_value) / COUNT(*), 2)
 FROM baskets
 UNION ALL
-SELECT 'KPI 3. Baskets per household per 4 weeks (weeks 98-101)',
-       ROUND(1.0 * COUNT(*) / COUNT(DISTINCT household_key), 2)
-FROM baskets
-WHERE week_no BETWEEN 98 AND 101
-UNION ALL
-SELECT 'KPI 4. Dormant households, %',
+SELECT 'KPI 3. Dormant households, %',
        ROUND(100.0 * SUM(CASE WHEN 711 - last_day > 56 THEN 1 ELSE 0 END) / COUNT(*), 1)
 FROM households
 UNION ALL
-SELECT 'KPI 5. Discount rate, %',
+SELECT 'KPI 4. Discount rate, %',
        ROUND(100 * SUM(discount) / (SUM(basket_value) + SUM(discount)), 1)
 FROM baskets
-UNION ALL
-SELECT 'KPI 6. Revenue share of top 20% households, %',
-       ROUND(100 * SUM(CASE WHEN place <= 500 THEN revenue ELSE 0 END) / SUM(revenue), 1)
-FROM ranked;
+ORDER BY kpi;
 
 
 -- Part 2. First vs last 4-week period: where does revenue growth come from?

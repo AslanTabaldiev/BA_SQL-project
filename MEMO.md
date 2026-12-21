@@ -60,7 +60,7 @@ and frozen bread (6.5%).
    campaigns, but only about half of the other 80%. Test campaigns on the middle
    tier, where there is room to grow.
 4. **Fight the drop in frequency.** Revenue grows only through basket size. Add a
-   visit-based reward (for example, a bonus for 5 trips in 4 weeks) and track KPI 3.
+   visit-based reward (for example, a bonus for 5 trips in 4 weeks) and track visits per household.
 5. **Win-back for at-risk customers.** Send a personal offer when a household has not
    shopped for 4 weeks — especially the 118 at-risk / dormant households in the top
    and middle tiers (about $30K of monthly revenue across all at-risk and dormant).

@@ -50,7 +50,7 @@ Things to know about the data:
 | `sql/01b_load_data.sql` | loads the CSV files with `\copy` |
 | `sql/02_data_quality.sql` | missing values, duplicates, broken keys, strange values; creates prepared tables `sales`, `baskets`, `households`, `campaign_households`, `coupon_clean` |
 | `sql/03_business_questions.sql` | 8 business questions (Q1–Q8) |
-| `sql/04_kpi.sql` | 6 KPIs with definitions |
+| `sql/04_kpi.sql` | 4 KPIs with definitions |
 | `sql/05_summary_report.sql` | summary report: KPI scorecard, campaign scorecard, customer health |
 | `REPORT.md` | **summary report with results** (output of 05 + results of Q1–Q8 as tables) |
 | `results/` | full text output of scripts 02–05 |
@@ -109,10 +109,8 @@ Results of every question: [REPORT.md](REPORT.md).
 |---|---|---|
 | 1. Coupon redemption rate | Share of "household received a campaign" cases where the household used at least one coupon of that campaign. Shows if our offers are attractive. | 12.3% |
 | 2. Average basket | Revenue / number of baskets. How much a customer spends per trip. | $29.24 (weeks 18–21: $26.29 → weeks 98–101: $33.35) |
-| 3. Purchase frequency | Baskets per active household per 4 weeks. How often customers come back. | 6.11 → 5.65 |
-| 4. Dormant share | Share of households with no purchase in the last 8 weeks. Early churn signal. | 11.1% |
-| 5. Discount rate | Card + coupon discounts / full shelf price. What the programme costs in price. | 15.0% |
-| 6. Top-20% revenue share | Revenue share of the best 20% of households. How concentrated revenue is. | 53.0% |
+| 3. Dormant share | Share of households with no purchase in the last 8 weeks. Early churn signal. | 11.1% |
+| 4. Discount rate | Card + coupon discounts / full shelf price. What the programme costs in price. | 15.0% |
 
 ## Data quality summary (script 02)
 
